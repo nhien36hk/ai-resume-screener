@@ -37,6 +37,19 @@ docker compose version
 ```
 Hiện `Docker Compose version ...` là được. Báo lỗi thì xem lại Bước 1b.
 
+### Thêm khóa NVIDIA API (để trích xuất JD/CV bằng mô hình Nemotron)
+
+1. Ở cột bên trái VS Code, bấm chuột phải vào **chỗ trống bên dưới danh sách file** → **New File** → gõ đúng tên **`.env`** (có dấu chấm ở đầu, không có đuôi gì khác) → Enter.
+2. Dán **đúng 1 dòng** sau vào file, thay phần `nvapi-...` bằng khóa được gửi:
+   ```
+   NVIDIA_API_KEY=nvapi-xxxxxxxxxxxxxxxxxxxx
+   ```
+   Không thêm dấu cách, không thêm dấu ngoặc kép.
+3. Lưu file: **Ctrl+S** (Mac: **Cmd+S**).
+
+File `.env` phải nằm cạnh `docker-compose.yml`. Đừng tạo bằng Notepad, vì Notepad sẽ lưu thành `.env.txt` và hệ thống không đọc được.
+Nếu không có khóa thì bỏ qua bước này: hệ thống vẫn chạy, chỉ dùng bộ luật cục bộ thay cho Nemotron.
+
 ## Bước 3. Build và chạy
 
 ```
@@ -50,6 +63,15 @@ docker compose up -d --build
 
 Chờ khoảng 1 phút cho mô hình nạp xong, rồi mở trình duyệt: **http://localhost:8000**
 (chưa vào được thì chờ thêm 30 giây rồi tải lại trang). File CV/JD mẫu để thử nằm trong `web/samples`.
+
+**Kiểm tra khóa NVIDIA đã hoạt động** (nên làm trước buổi thuyết trình):
+1. Trên web, tạo một JD mới (ví dụ upload `web/samples/jd_backend_java.pdf`).
+2. Mở trình duyệt vào **http://localhost:8000/api/jobs**, xem số `id` lớn nhất, giả sử là `1`.
+3. Mở **http://localhost:8000/api/jobs/1** → bấm **Ctrl+F** (Mac: Cmd+F) → tìm chữ **`_source`**:
+   - `nvidia_api` → ✅ đang dùng Nemotron.
+   - `local_fallback` → ❌ khóa chưa nhận. Xem dòng *"Đã tạo .env nhưng…"* trong bảng lỗi.
+
+   (JD đã từng tạo rồi thì sẽ hiện `cache`. Đó là kết quả lấy lại, hãy thử với một JD khác.)
 
 ## Lệnh dùng khi thuyết trình (gõ trong terminal VS Code)
 
@@ -71,6 +93,7 @@ JD và CV đã nhập vẫn được giữ lại sau khi tắt rồi bật lại
 | `port is already allocated` | Cổng 8000 đang bị chiếm. Khởi động lại máy rồi chạy lại. |
 | Web không lên, log có dòng `LOI: Chua co thu muc artifacts` | Chép sai `data`/`artifacts` (hay bị thừa một lớp `artifacts/artifacts`). Sửa lại rồi `docker compose up -d`. |
 | Lỗi mạng lúc build (`timeout`, `connection reset`) | Gõ lại lệnh Bước 3, phần đã tải không phải tải lại. |
+| Đã tạo `.env` nhưng vẫn ra `local_fallback` | Kiểm tra 3 điều: tên file đúng là `.env`; nội dung đúng 1 dòng `NVIDIA_API_KEY=nvapi-...`; đã lưu file. Sau đó gõ `docker compose up -d --force-recreate` (tạo .env sau khi đã chạy thì bắt buộc gõ lệnh này). Vẫn lỗi thì có thể khóa hết hạn hoặc mạng chặn, hãy báo người gửi. |
 | Lỗi có chữ `env_file` | Docker Desktop quá cũ. Cập nhật Docker Desktop (*Check for updates*). |
 | Windows báo lỗi WSL | Chuột phải nút Start → *Terminal (Admin)* → gõ `wsl --update` → khởi động lại máy. |
 | Chấm điểm rất chậm hoặc web tự tắt | Docker Desktop → Settings → Resources → Memory **≥ 4 GB**. |
@@ -88,4 +111,4 @@ docker compose up -d
 
 **Ghi chú cho người gửi:** chỉ cần gửi khoảng 470 MB:
 `artifacts/models/e5_finetuned/jd/seed4/` (bỏ thư mục con `checkpoint-1468`), `artifacts/results/jd/seed4/e5.json`, `data/processed/jd_cache.json`, `data/processed/cv_cache.json`.
-Muốn trích xuất JD/CV bằng Nemotron (NVIDIA API) thì gửi thêm file `.env` đặt cạnh `docker-compose.yml`. Nếu không gửi, hệ thống dùng bộ luật cục bộ: không cần mạng, không bị treo.
+Khóa NVIDIA: gửi riêng **dòng chữ khóa** (`nvapi-...`) để người nhận dán vào `.env` theo Bước 2. Không gửi nguyên file `.env`, vì Mac và các ứng dụng chat hay ẩn hoặc đổi tên file bắt đầu bằng dấu chấm.
