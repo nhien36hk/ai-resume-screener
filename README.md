@@ -16,15 +16,7 @@ Mở **Docker Desktop** → Accept → Skip (không cần đăng nhập) → ch�
 
 **c) Tải code:** vào https://github.com/nhien36hk/ai-resume-screener → nút xanh **Code** → **Download ZIP** → giải nén (ví dụ ra Desktop).
 
-**d) Chép 2 thư mục `data` và `artifacts` được gửi kèm** vào thư mục code vừa giải nén, nằm cạnh file `docker-compose.yml`:
-
-```
-ai-resume-screener-main/
-├── artifacts/      ← mở ra phải thấy ngay "models" và "results"
-├── data/
-├── docker-compose.yml
-└── ...
-```
+**d) Chép file dữ liệu `data-full.zip` được gửi kèm** vào thư mục code vừa giải nén, nằm cạnh file `docker-compose.yml`. **Chưa giải nén vội**, Bước 2 sẽ giải nén bằng lệnh.
 
 ## Bước 2. Mở dự án trong VS Code
 
@@ -36,6 +28,31 @@ Kiểm tra Docker, gõ:
 docker compose version
 ```
 Hiện `Docker Compose version ...` là được. Báo lỗi thì xem lại Bước 1b.
+
+### Giải nén dữ liệu (mô hình AI)
+
+Gõ trong terminal VS Code (Windows và Mac giống nhau):
+```
+tar -xf data-full.zip
+```
+Lệnh không in gì là đã xong. Cột bên trái VS Code sẽ hiện thêm 2 thư mục `artifacts` và `data`, cây thư mục phải trông **đúng như sau**:
+
+```
+ai-resume-screener-main/
+├── artifacts/
+│   ├── models/          ← mô hình M5
+│   └── results/
+├── data/
+│   └── processed/
+├── data-full.zip        ← giải nén xong có thể xóa
+├── docker-compose.yml
+├── Dockerfile
+├── README.md
+├── src/
+└── web/
+```
+
+⚠️ Đừng giải nén bằng cách bấm đúp hoặc *Extract All*, vì máy sẽ tạo thêm một lớp thư mục `data-full/` bọc ngoài, làm hệ thống không tìm thấy mô hình. Nếu lỡ bị như vậy, kéo 2 thư mục `artifacts` và `data` ra ngoài, đặt cạnh `docker-compose.yml`.
 
 ### Thêm khóa NVIDIA API (để trích xuất JD/CV bằng mô hình Nemotron)
 
@@ -98,7 +115,7 @@ JD và CV đã nhập vẫn được giữ lại sau khi tắt rồi bật lại
 | `Cannot connect to the Docker daemon`, `error during connect` | Chưa mở Docker Desktop. Mở lên, chờ *Engine running*, gõ lại lệnh. |
 | `no configuration file provided` | VS Code mở sai thư mục. Làm lại Bước 2. |
 | `port is already allocated` | Cổng 8000 đang bị chiếm. Khởi động lại máy rồi chạy lại. |
-| Web không lên, log có dòng `LOI: Chua co thu muc artifacts` | Chép sai `data`/`artifacts` (hay bị thừa một lớp `artifacts/artifacts`). Sửa lại rồi `docker compose up -d`. |
+| Web không lên, log có dòng `LOI: Chua co thu muc artifacts` | Giải nén `data-full.zip` sai chỗ (hay bị thừa lớp `data-full/`). Làm lại phần *Giải nén dữ liệu* ở Bước 2 rồi gõ `docker compose up -d`. |
 | Lỗi mạng lúc build (`timeout`, `connection reset`) | Gõ lại lệnh Bước 3, phần đã tải không phải tải lại. |
 | Đã tạo `.env` nhưng nhật ký vẫn báo đỏ `THIẾU NVIDIA_API_KEY` | Kiểm tra 3 điều: tên file đúng là `.env`; nội dung đúng 1 dòng `NVIDIA_API_KEY=nvapi-...`; đã lưu file. Sau đó gõ `docker compose up -d --force-recreate` (tạo .env sau khi đã chạy thì bắt buộc gõ lệnh này). Nếu dòng đỏ ghi `HTTP 401` hoặc `HTTP 403` thì khóa sai hoặc đã hết hạn, hãy báo người gửi. |
 | Lỗi có chữ `env_file` | Docker Desktop quá cũ. Cập nhật Docker Desktop (*Check for updates*). |
@@ -116,6 +133,5 @@ docker compose up -d
 
 ---
 
-**Ghi chú cho người gửi:** chỉ cần gửi khoảng 470 MB:
-`artifacts/models/e5_finetuned/jd/seed4/` (bỏ thư mục con `checkpoint-1468`), `artifacts/results/jd/seed4/e5.json`, `data/processed/jd_cache.json`, `data/processed/cv_cache.json`.
+**Ghi chú cho người gửi:** `data-full.zip` (khoảng 420 MB) chứa đúng phần web cần: `artifacts/models/e5_finetuned/jd/seed4/` (không có `checkpoint-1468`), `artifacts/results/jd/seed4/e5.json`, `data/processed/jd_cache.json`, `data/processed/cv_cache.json`. Trong file zip, `artifacts/` và `data/` phải nằm ngay ở lớp ngoài cùng.
 Khóa NVIDIA: gửi riêng **dòng chữ khóa** (`nvapi-...`) để người nhận dán vào `.env` theo Bước 2. Không gửi nguyên file `.env`, vì Mac và các ứng dụng chat hay ẩn hoặc đổi tên file bắt đầu bằng dấu chấm.
