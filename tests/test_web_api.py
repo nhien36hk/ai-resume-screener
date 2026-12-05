@@ -222,3 +222,13 @@ def test_fairness_name_and_dob_invariance(web_client: TestClient):
         assert abs(other["raw_score"] - base["raw_score"]) < 1e-9
         assert other["criteria"] == base["criteria"]
         assert other["level"] == base["level"]
+
+
+def test_contact_line_after_title_is_stripped_before_scoring():
+    """Dòng liên hệ nằm sau chức danh (không ở ngay đầu CV) vẫn bị bỏ trước khi mã hóa và hiển thị bằng chứng."""
+    from web.backend.extractor_service import strip_cv_pii_for_scoring
+
+    cv = "LÊ HOÀNG ANH\nChuyên viên Trực quan hóa Dữ liệu\nEmail: anh.le@example.com | Điện thoại: 0987 654 321\nTóm tắt\nLiên hệ anh.le@example.com\n2019 - 2021: Data Analyst"
+    out = strip_cv_pii_for_scoring(cv)
+    assert "@" not in out and "0987" not in out
+    assert "2019 - 2021" in out

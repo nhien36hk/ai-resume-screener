@@ -8,6 +8,7 @@ from src.data.extractor import NvidiaAPIBackend, extract_many
 from src.features.skills import SKILL_SYNONYMS, normalize_skill
 from src.features.text import prepare_finetune_text
 from src.utils import compute_text_hash, load_json
+from web.backend.parser import EMAIL_RE
 
 LOCAL_SKILL_LEXICON = tuple(sorted({
     "python", "java", "javascript", "typescript", "c++", "c#", "golang", "rust", "php", "ruby", "r",
@@ -79,7 +80,8 @@ def strip_cv_pii_for_scoring(text: str) -> str:
         s = ln.strip()
         if not s:
             continue
-        if in_header and PII_LINE_RE.match(s):
+        # Dòng có nhãn liên hệ (Email:, Điện thoại:...) bị bỏ ở mọi vị trí, không chỉ phần đầu CV
+        if PII_LINE_RE.match(s):
             continue
         if in_header and len(s.split()) <= 5 and not any(ch.isdigit() for ch in s) and "@" not in s:
             # Nếu dòng đầu là tên riêng ngắn đứng ngay trước các dòng PII/mục nội dung
@@ -94,7 +96,9 @@ def strip_cv_pii_for_scoring(text: str) -> str:
         else:
             in_header = False
             filtered.append(ln)
-    return "\n".join(filtered).strip() or body
+    # Email lẫn trong câu cũng bị xóa; không dùng regex SĐT ở đây vì nó nuốt cả khoảng năm "2019 - 2021"
+    out = EMAIL_RE.sub("", "\n".join(filtered)).strip()
+    return out or body
 
 
 def split_sections(text: str) -> Dict[str, str]:

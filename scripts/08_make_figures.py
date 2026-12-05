@@ -22,8 +22,18 @@ DPI = 300
 SEEDS = list(DEFAULT_SEEDS)
 LABELS_ORDER = ["No Fit (0)", "Potential Fit (1)", "Good Fit (2)"]
 
-plt.rcParams["font.family"] = "DejaVu Sans"
-plt.rcParams["axes.unicode_minus"] = False
+# Phong cách in ấn: chữ Times New Roman như thân bài, bỏ viền trên/phải, lưới nhạt; tiêu đề hình đặt ở chú thích Word
+plt.rcParams.update({
+    "font.family": "serif", "font.serif": ["Times New Roman", "DejaVu Serif"], "mathtext.fontset": "stix",
+    "font.size": 12, "axes.titlesize": 12, "axes.labelsize": 12, "xtick.labelsize": 11, "ytick.labelsize": 11,
+    "legend.fontsize": 10.5, "legend.frameon": False, "axes.spines.top": False, "axes.spines.right": False,
+    "axes.linewidth": 0.8, "axes.grid": True, "grid.color": "#dddddd", "grid.linewidth": 0.6, "axes.axisbelow": True,
+    "axes.unicode_minus": False, "axes.formatter.use_locale": False,
+})
+# Bảng màu thân thiện người mù màu (Okabe–Ito), giữ thứ tự cố định giữa các hình
+OI = ["#0072B2", "#E69F00", "#009E73", "#D55E00", "#CC79A7", "#56B4E9"]
+from matplotlib.ticker import FuncFormatter
+VI_FMT = lambda d: FuncFormatter(lambda v, _: (f"{v:,.{d}f}").replace(",", " ").replace(".", ",").replace(" ", "."))
 
 
 def fmt_vi(val: float, decimals: int = 0) -> str:
@@ -47,14 +57,15 @@ def plot_fig_4_1(out_dir: Path) -> Path:
     jd_tokens = np.array([len(tokenizer.encode(t, add_special_tokens=False)) for t in jds])
     assert len(cv_tokens) == stats["n_cv_texts"] and len(jd_tokens) == stats["n_jd"]
 
-    fig, (ax1, ax2) = plt.subplots(1, 2, figsize=(12, 4.8))
+    fig, (ax1, ax2) = plt.subplots(1, 2, figsize=(11, 4.4))
 
-    colors = ["#4C72B0", "#DD8452", "#55A868"]
-    bars = ax1.bar(LABELS_ORDER, counts, color=colors, width=0.55)
-    ax1.set_title("Phân bố nhãn (8.000 cặp CV–JD)", fontsize=11, fontweight="bold")
+    colors = [OI[0], OI[1], OI[2]]
+    bars = ax1.bar(LABELS_ORDER, counts, color=colors, width=0.55, edgecolor="#333333", linewidth=0.6)
+    ax1.grid(axis="x", visible=False)
+    ax1.yaxis.set_major_formatter(VI_FMT(0))
+    ax1.set_title("(a) Phân bố nhãn trên 8.000 cặp", loc="left")
     ax1.set_ylabel("Số cặp")
     ax1.set_ylim(0, 4800)
-    ax1.grid(axis="y", linestyle="--", alpha=0.4)
     for bar, cnt in zip(bars, counts):
         ax1.text(
             bar.get_x() + bar.get_width() / 2,
@@ -62,7 +73,7 @@ def plot_fig_4_1(out_dir: Path) -> Path:
             f"{fmt_vi(cnt)}\n({fmt_vi(cnt / 80, 1)}%)",
             ha="center",
             va="bottom",
-            fontsize=9,
+            fontsize=10.5,
         )
 
     bp = ax2.boxplot(
@@ -70,33 +81,33 @@ def plot_fig_4_1(out_dir: Path) -> Path:
         tick_labels=[f"CV ({len(cv_tokens)})", f"JD ({len(jd_tokens)})"],
         patch_artist=True,
         showfliers=True,
-        flierprops={"marker": "o", "markersize": 3, "alpha": 0.35},
-        medianprops={"color": "#111111", "linewidth": 2},
+        flierprops={"marker": "o", "markersize": 2.5, "alpha": 0.35, "markeredgecolor": "#555555"},
+        medianprops={"color": "#111111", "linewidth": 1.8}, widths=0.45,
     )
-    for patch, col in zip(bp["boxes"], ["#4C72B0", "#55A868"]):
+    for patch, col in zip(bp["boxes"], [OI[0], OI[2]]):
         patch.set_facecolor(col)
-        patch.set_alpha(0.75)
+        patch.set_alpha(0.55)
 
-    ax2.axhline(MAX_SEQ_LENGTH, color="#C44E52", linestyle="--", linewidth=1.6, label=f"Giới hạn {MAX_SEQ_LENGTH} token")
-    ax2.set_title("Phân bố độ dài văn bản theo token (MiniLM)", fontsize=11, fontweight="bold")
+    ax2.axhline(MAX_SEQ_LENGTH, color=OI[3], linestyle="--", linewidth=1.4, label=f"Giới hạn {MAX_SEQ_LENGTH} token")
+    ax2.set_title("(b) Độ dài văn bản (token của MiniLM)", loc="left")
+    ax2.grid(axis="x", visible=False)
+    ax2.yaxis.set_major_formatter(VI_FMT(0))
     ax2.set_ylabel("Số token")
     ax2.set_ylim(0, max(int(cv_tokens.max()), int(jd_tokens.max())) * 1.08)
-    ax2.grid(axis="y", linestyle="--", alpha=0.4)
-    ax2.legend(loc="upper right", fontsize=9)
+    ax2.legend(loc="upper right")
 
     cv_over = (cv_tokens > MAX_SEQ_LENGTH).mean() * 100
     jd_over = (jd_tokens > MAX_SEQ_LENGTH).mean() * 100
     ax2.text(
-        0.58,
-        0.72,
+        0.40,
+        0.70,
         f"CV: TB {fmt_vi(cv_tokens.mean())}, TV {fmt_vi(np.median(cv_tokens))}, >256: {fmt_vi(cv_over, 1)}%\n"
         f"JD: TB {fmt_vi(jd_tokens.mean())}, TV {fmt_vi(np.median(jd_tokens))}, >256: {fmt_vi(jd_over, 1)}%",
         transform=ax2.transAxes,
-        fontsize=8.5,
-        bbox={"boxstyle": "round,pad=0.35", "facecolor": "#F8F9FA", "edgecolor": "#CCCCCC"},
+        fontsize=10,
+        bbox={"boxstyle": "round,pad=0.35", "facecolor": "white", "edgecolor": "#BBBBBB"},
     )
 
-    fig.suptitle("Hình 4.1. Đặc điểm phân bố nhãn và độ dài token trong bộ dữ liệu", fontsize=12, fontweight="bold", y=1.01)
     fig.tight_layout()
     out_path = out_dir / "fig_4_1_data_distribution.png"
     fig.savefig(out_path, dpi=DPI, bbox_inches="tight")
@@ -126,22 +137,22 @@ def plot_fig_4_2(out_dir: Path) -> Path:
 
     x = np.arange(len(names))
     w = 0.36
-    fig, ax = plt.subplots(figsize=(10.5, 5.0))
-    b1 = ax.bar(x - w / 2, f1_means, w, yerr=f1_sds, capsize=4, label="Macro-F1", color="#4C72B0", alpha=0.9)
-    b2 = ax.bar(x + w / 2, qwk_means, w, yerr=qwk_sds, capsize=4, label="QWK", color="#DD8452", alpha=0.9)
+    fig, ax = plt.subplots(figsize=(10, 4.6))
+    b1 = ax.bar(x - w / 2, f1_means, w, yerr=f1_sds, capsize=4, label="Macro-F1", color=OI[0], edgecolor="#333333", linewidth=0.6, error_kw={"elinewidth": 1, "ecolor": "#333333"})
+    b2 = ax.bar(x + w / 2, qwk_means, w, yerr=qwk_sds, capsize=4, label="QWK", color=OI[1], edgecolor="#333333", linewidth=0.6, error_kw={"elinewidth": 1, "ecolor": "#333333"})
 
     for bar, mean, sd in zip(b1, f1_means, f1_sds):
-        ax.text(bar.get_x() + bar.get_width() / 2, mean + sd + 0.012, fmt_vi(mean, 3), ha="center", va="bottom", fontsize=8.5)
+        ax.text(bar.get_x() + bar.get_width() / 2, mean + sd + 0.012, fmt_vi(mean, 3), ha="center", va="bottom", fontsize=9.5)
     for bar, mean, sd in zip(b2, qwk_means, qwk_sds):
-        ax.text(bar.get_x() + bar.get_width() / 2, mean + sd + 0.012, fmt_vi(mean, 3), ha="center", va="bottom", fontsize=8.5)
+        ax.text(bar.get_x() + bar.get_width() / 2, mean + sd + 0.012, fmt_vi(mean, 3), ha="center", va="bottom", fontsize=9.5)
 
     ax.set_xticks(x)
-    ax.set_xticklabels(names, fontsize=9.5)
-    ax.set_ylabel("Giá trị chỉ số (Mean ± SD, 5 seed)")
+    ax.set_xticklabels(names)
+    ax.set_ylabel("Giá trị (trung bình ± độ lệch chuẩn, 5 seed)")
+    ax.yaxis.set_major_formatter(VI_FMT(1))
+    ax.grid(axis="x", visible=False)
     ax.set_ylim(0, 0.54)
-    ax.grid(axis="y", linestyle="--", alpha=0.4)
-    ax.legend(loc="upper left", fontsize=10)
-    ax.set_title("Hình 4.2. So sánh Macro-F1 và QWK của năm phương pháp M1–M5 (chia theo JD)", fontsize=11.5, fontweight="bold")
+    ax.legend(loc="upper left", ncol=2)
 
     fig.tight_layout()
     out_path = out_dir / "fig_4_2_model_comparison.png"
@@ -168,27 +179,31 @@ def plot_fig_4_3(out_dir: Path) -> Path:
         row_sums = cur_rows if row_sums is None else row_sums
         assert cur_rows == row_sums, f"{name} tổng từng hàng lệch giữa các mô hình"
 
-    fig, axes = plt.subplots(1, 3, figsize=(13.5, 4.4))
+    fig, axes = plt.subplots(1, 3, figsize=(12.5, 4.3))
     short_labels = ["No Fit\n(0)", "Potential\n(1)", "Good Fit\n(2)"]
     for ax, (title, mat) in zip(axes, mats.items()):
         row_pct = mat / mat.sum(axis=1, keepdims=True) * 100.0
-        ax.imshow(row_pct, cmap="Blues", vmin=0, vmax=75)
+        im = ax.imshow(row_pct, cmap="Blues", vmin=0, vmax=75)
+        ax.grid(False)
+        for sp in ax.spines.values():
+            sp.set_visible(True)
         ax.set_xticks(range(3))
         ax.set_yticks(range(3))
-        ax.set_xticklabels(short_labels, fontsize=9)
-        ax.set_yticklabels(short_labels, fontsize=9)
-        ax.set_xlabel("Nhãn dự đoán", fontsize=9.5)
+        ax.set_xticklabels(short_labels)
+        ax.set_yticklabels(short_labels)
+        ax.set_xlabel("Nhãn dự đoán")
         if ax is axes[0]:
-            ax.set_ylabel("Nhãn thật", fontsize=9.5)
-        ax.set_title(title, fontsize=10.5, fontweight="bold")
+            ax.set_ylabel("Nhãn thật")
+        ax.set_title(f"({'abc'[list(mats).index(title)]}) {title}", loc="left")
         for i in range(3):
             for j in range(3):
                 val, pct = mat[i, j], row_pct[i, j]
                 color = "white" if pct > 42 else "black"
-                ax.text(j, i, f"{fmt_vi(val)}\n({fmt_vi(pct, 1)}%)", ha="center", va="center", color=color, fontsize=9)
+                ax.text(j, i, f"{fmt_vi(val)}\n({fmt_vi(pct, 1)}%)", ha="center", va="center", color=color, fontsize=10.5)
 
-    fig.suptitle("Hình 4.3. Ma trận nhầm lẫn cộng dồn 5 seed (6.029 cặp kiểm tra, chia theo JD)", fontsize=12, fontweight="bold", y=1.02)
     fig.tight_layout()
+    cb = fig.colorbar(im, ax=axes, fraction=0.025, pad=0.02)
+    cb.set_label("% theo hàng (nhãn thật)")
     out_path = out_dir / "fig_4_3_confusion_matrices.png"
     fig.savefig(out_path, dpi=DPI, bbox_inches="tight")
     plt.close(fig)
@@ -196,8 +211,8 @@ def plot_fig_4_3(out_dir: Path) -> Path:
 
 
 def plot_fig_4_4(out_dir: Path) -> Path:
-    fig, (ax1, ax2) = plt.subplots(1, 2, figsize=(12.5, 4.8))
-    palette = ["#4C72B0", "#DD8452", "#55A868", "#C44E52", "#8172B3"]
+    fig, (ax1, ax2) = plt.subplots(1, 2, figsize=(11.5, 4.4))
+    palette = OI[:5]
 
     for seed, color in zip(SEEDS, palette):
         tl = load_json(ARTIFACTS_DIR / "models" / "e5_finetuned" / "jd" / f"seed{seed}" / "train_log.json")
@@ -207,26 +222,25 @@ def plot_fig_4_4(out_dir: Path) -> Path:
         best_ep, best_sp = max(eval_pts, key=lambda x: x[1])
         stop_ep = int(round(eval_pts[-1][0]))
 
-        ax1.plot([p[0] for p in train_pts], [p[1] for p in train_pts], color=color, linewidth=1.6, label=f"Seed {seed} ({tl['train_seconds']:.0f}s)")
+        ax1.plot([p[0] for p in train_pts], [p[1] for p in train_pts], color=color, linewidth=1.4, label=f"Seed {seed} ({fmt_vi(tl['train_seconds'])} s)")
         ax2.plot([p[0] for p in eval_pts], [p[1] for p in eval_pts], marker="o", color=color, linewidth=1.7,
-                 label=f"Seed {seed} (best ep {int(round(best_ep))}, dừng ep {stop_ep})")
+                 label=f"Seed {seed}: tốt nhất ep {int(round(best_ep))}, dừng ep {stop_ep}")
         ax2.scatter([best_ep], [best_sp], marker="*", s=140, color=color, edgecolor="black", zorder=5)
 
-    ax1.set_title("Mất mát huấn luyện theo epoch (CosineSimilarityLoss)", fontsize=10.5, fontweight="bold")
+    ax1.set_title("(a) Mất mát huấn luyện (CosineSimilarityLoss)", loc="left")
+    ax1.yaxis.set_major_formatter(VI_FMT(2))
     ax1.set_xlabel("Epoch")
-    ax1.set_ylabel("Train loss")
-    ax1.grid(linestyle="--", alpha=0.4)
-    ax1.legend(loc="upper right", fontsize=8.5)
+    ax1.set_ylabel("Mất mát")
+    ax1.legend(loc="upper right")
 
-    ax2.set_title("Spearman trên tập kiểm định theo epoch (dừng sớm patience=2)", fontsize=10.5, fontweight="bold")
+    ax2.set_title("(b) Spearman trên tập kiểm định (dừng sớm sau 2 epoch)", loc="left")
+    ax2.yaxis.set_major_formatter(VI_FMT(2))
     ax2.set_xlabel("Epoch")
-    ax2.set_ylabel("Val Spearman (cosine)")
+    ax2.set_ylabel("Hệ số Spearman")
     ax2.set_xticks([1, 2, 3, 4, 5])
-    ax2.set_ylim(0.14, 0.58)
-    ax2.grid(linestyle="--", alpha=0.4)
-    ax2.legend(loc="lower left", fontsize=8)
+    ax2.set_ylim(0.0, 0.6)
+    ax2.legend(loc="lower right", fontsize=9.5)
 
-    fig.suptitle("Hình 4.4. Đường mất mát và Spearman kiểm định khi tinh chỉnh M5 (5 seed, chia theo JD)", fontsize=11.5, fontweight="bold", y=1.02)
     fig.tight_layout()
     out_path = out_dir / "fig_4_4_m5_training.png"
     fig.savefig(out_path, dpi=DPI, bbox_inches="tight")
