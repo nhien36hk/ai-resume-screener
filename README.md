@@ -13,7 +13,6 @@ Làm lần lượt từ Bước 1 đến Bước 4. Windows và Mac gõ **cùng 
 Mở **Docker Desktop** → Accept → Skip (không cần đăng nhập) → chờ góc dưới hiện **Engine running** màu xanh.
 
 **Cho Docker tự bật cùng máy** (đỡ phải mở mỗi lần): Docker Desktop → biểu tượng bánh răng **Settings** → **General** → tick **Start Docker Desktop when you sign in to your computer** → **Apply**.
-Sau khi đã chạy xong Bước 3 một lần, những lần mở máy sau **web tự chạy lại**, chờ khoảng 1–2 phút rồi vào thẳng http://localhost:8000, không cần gõ lệnh.
 
 **c) Tải code:** vào https://github.com/nhien36hk/ai-resume-screener → nút xanh **Code** → **Download ZIP** → giải nén (ví dụ ra Desktop).
 
@@ -98,6 +97,23 @@ Mỗi lần tạo JD hoặc upload CV, terminal nhật ký sẽ in:
 
 **Nên thử 1 JD trước buổi thuyết trình** để chắc thấy dòng xanh.
 
+## Những lần sau (đã cài xong hoàn toàn ở lần đầu)
+
+**Không cần làm lại Bước 1–3.** Không build lại, không giải nén lại, không tạo lại `.env`.
+
+1. **Bật máy**, chờ khoảng 1–2 phút. Docker Desktop tự bật (nhờ tùy chọn ở Bước 1b), và **web tự chạy lại**.
+2. Mở trình duyệt vào **http://localhost:8000**. JD và CV đã nhập lần trước vẫn còn nguyên.
+3. Khi thuyết trình, muốn xem nhật ký xanh/đỏ: mở VS Code → **File → Open Recent** → `ai-resume-screener-main` → **Terminal → New Terminal** → gõ:
+   ```
+   docker compose logs -f
+   ```
+
+**Nếu sau 2 phút web vẫn không vào được:** mở **Docker Desktop**, chờ hiện *Engine running*, rồi trong terminal VS Code gõ:
+```
+docker compose up -d
+```
+Lệnh này chạy trong vài giây, không tải lại gì. Chờ thêm khoảng 1 phút rồi tải lại trang web.
+
 ## Lệnh dùng khi thuyết trình (gõ trong terminal VS Code)
 
 | Việc | Lệnh |
@@ -108,29 +124,6 @@ Mỗi lần tạo JD hoặc upload CV, terminal nhật ký sẽ in:
 | Tắt / bật lại | `docker compose down` / `docker compose up -d` |
 
 JD và CV đã nhập vẫn được giữ lại sau khi tắt rồi bật lại.
-
-## Khi gặp lỗi
-
-| Thấy gì | Cách xử lý |
-|---|---|
-| `Cannot connect to the Docker daemon`, `error during connect` | Chưa mở Docker Desktop. Mở lên, chờ *Engine running*, gõ lại lệnh. |
-| `no configuration file provided` | VS Code mở sai thư mục. Làm lại Bước 2. |
-| `port is already allocated` | Cổng 8000 đang bị chiếm. Khởi động lại máy rồi chạy lại. |
-| Web không lên, log có dòng `LOI: Chua co thu muc artifacts` | Giải nén `data-full.zip` sai chỗ (hay bị thừa lớp `data-full/`). Làm lại phần *Giải nén dữ liệu* ở Bước 2 rồi gõ `docker compose up -d`. |
-| Lỗi mạng lúc build (`timeout`, `connection reset`) | Gõ lại lệnh Bước 3, phần đã tải không phải tải lại. |
-| Đã tạo `.env` nhưng nhật ký vẫn báo đỏ `THIẾU NVIDIA_API_KEY` | Kiểm tra 3 điều: tên file đúng là `.env`; nội dung đúng 1 dòng `NVIDIA_API_KEY=nvapi-...`; đã lưu file. Sau đó gõ `docker compose up -d --force-recreate` (tạo .env sau khi đã chạy thì bắt buộc gõ lệnh này). Nếu dòng đỏ ghi `HTTP 401` hoặc `HTTP 403` thì khóa sai hoặc đã hết hạn, hãy báo người gửi. |
-| Lỗi có chữ `env_file` | Docker Desktop quá cũ. Cập nhật Docker Desktop (*Check for updates*). |
-| Windows báo lỗi WSL | Chuột phải nút Start → *Terminal (Admin)* → gõ `wsl --update` → khởi động lại máy. |
-| Chấm điểm rất chậm hoặc web tự tắt | Docker Desktop → Settings → Resources → Memory **≥ 4 GB**. |
-
-## Dự phòng: không có mạng
-
-Nếu có file `ai-resume-screener-amd64.tar` (Windows, Mac Intel) hoặc `-arm64.tar` (Mac chip Apple), đặt nó vào thư mục code, rồi thay Bước 3 bằng:
-```
-docker load -i ai-resume-screener-amd64.tar
-docker compose up -d
-```
-(Không thêm `--build`, vì không có mạng thì không build được.)
 
 ---
 
