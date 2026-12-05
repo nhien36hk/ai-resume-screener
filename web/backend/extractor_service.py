@@ -1,6 +1,8 @@
 """Trích xuất thực thể có cấu trúc cho JD và CV (ưu tiên cache MD5, gọi NVIDIA API nếu có khóa, hoặc fallback cục bộ)."""
 import os
 import re
+import time
+from concurrent.futures import ThreadPoolExecutor, TimeoutError as FutureTimeout
 from typing import Any, Dict, List, Tuple
 
 from src.config import CV_CACHE_PATH, CV_HEADERS, DEGREE_LEVELS, JD_CACHE_PATH
@@ -216,6 +218,62 @@ def extract_cv_local(cv_text: str) -> Dict[str, Any]:
     }
 
 
+API_TIMEOUT_SECONDS = 30  # quá 30 giây chưa có kết quả thì dùng bộ luật cục bộ ngay, không chờ thêm
+API_PAUSE_SECONDS = 300  # API vừa lỗi thì 5 phút sau dùng luôn bộ luật cục bộ, để các CV tiếp theo không phải chờ
+_api_down_until = 0.0
+_API_POOL = ThreadPoolExecutor(max_workers=4)
+
+
+def _red(msg: str) -> None:
+    print(f"\033[1;97;41m ⚠ {msg} \033[0m", flush=True)
+
+
+def _green(msg: str) -> None:
+    print(f"\033[1;32m✔ {msg}\033[0m", flush=True)
+
+
+def _api_key() -> str:
+    return os.getenv("NVIDIA_API_KEY") or os.getenv("API_NVIDIA") or ""
+
+
+def report_api_status() -> None:
+    """In trạng thái khóa NVIDIA lúc khởi động, để người chạy demo thấy ngay trong log."""
+    if os.getenv("WEB_DISABLE_API", "0") == "1":
+        _red("WEB_DISABLE_API=1: tắt NVIDIA API, JD/CV mới sẽ trích xuất bằng bộ luật cục bộ.")
+    elif not _api_key():
+        _red("THIẾU NVIDIA_API_KEY (file .env): hệ thống VẪN CHẠY, nhưng JD/CV mới sẽ trích xuất bằng bộ luật cục bộ thay cho Nemotron.")
+        _red("Cách sửa: xem README.md, mục 'Thêm khóa NVIDIA API', rồi chạy: docker compose up -d --force-recreate")
+    else:
+        _green("Đã có NVIDIA_API_KEY: JD/CV mới sẽ trích xuất bằng Nemotron (lỗi API thì tự chuyển sang bộ luật cục bộ).")
+
+
+def _try_api(kind: str, text: str) -> Tuple[Dict[str, Any] | None, str]:
+    """Gọi NVIDIA API. Không bao giờ ném lỗi: trả về (entities, "") hoặc (None, lý do không dùng được)."""
+    global _api_down_until
+    if os.getenv("WEB_DISABLE_API", "0") == "1":
+        return None, "WEB_DISABLE_API=1"
+    if not _api_key():
+        return None, "thiếu NVIDIA_API_KEY trong file .env"
+    if time.monotonic() < _api_down_until:
+        return None, f"API vừa lỗi, tạm dùng bộ luật cục bộ thêm {int(_api_down_until - time.monotonic())} giây"
+    t0 = time.perf_counter()
+    try:
+        backend = NvidiaAPIBackend(timeout=API_TIMEOUT_SECONDS, max_retries=1)
+        target_text = text if kind == "jd" else strip_cv_pii_for_scoring(text)
+        # Chạy trong luồng riêng để cắt cứng ở 30 giây (extract_many tự thử lại nên có thể kéo dài hơn timeout của 1 request)
+        res = _API_POOL.submit(extract_many, kind, [target_text], backend).result(timeout=API_TIMEOUT_SECONDS)
+        if res and isinstance(res[0], dict):
+            _green(f"{kind.upper()}: trích xuất bằng Nemotron ({time.perf_counter() - t0:.1f}s)")
+            return res[0], ""
+        reason = str(res[0] if res else "API không trả kết quả")
+    except FutureTimeout:
+        reason = f"quá {API_TIMEOUT_SECONDS} giây chưa có phản hồi"
+    except Exception as e:  # mọi lỗi API đều chuyển sang bộ luật cục bộ, không làm sập web
+        reason = f"{type(e).__name__}: {e}"
+    _api_down_until = time.monotonic() + API_PAUSE_SECONDS
+    return None, f"NVIDIA API lỗi ({reason[:200]})"
+
+
 def extract_entities(kind: str, text: str, title: str = "") -> Tuple[Dict[str, Any], str]:
     """Trả về (entities_dict, source) cho JD hoặc CV."""
     jd_cache, cv_cache = _get_caches()
@@ -224,17 +282,11 @@ def extract_entities(kind: str, text: str, title: str = "") -> Tuple[Dict[str, A
     if key in cache and isinstance(cache[key], dict):
         return dict(cache[key]), "cache"
 
-    api_key = os.getenv("NVIDIA_API_KEY") or os.getenv("API_NVIDIA")
-    if api_key and os.getenv("WEB_DISABLE_API", "0") != "1":
-        try:
-            backend = NvidiaAPIBackend()
-            target_text = text if kind == "jd" else strip_cv_pii_for_scoring(text)
-            res = extract_many(kind, [target_text], backend)
-            if res and isinstance(res[0], dict):
-                return res[0], "nvidia_api"
-        except Exception:
-            pass
+    entities, reason = _try_api(kind, text)
+    if entities is not None:
+        return entities, "nvidia_api"
 
+    _red(f"{kind.upper()}: dùng bộ luật cục bộ thay cho Nemotron. Lý do: {reason}")
     if kind == "jd":
         return extract_jd_local(text, title=title), "local_fallback"
     return extract_cv_local(text), "local_fallback"

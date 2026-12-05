@@ -11,7 +11,7 @@ from pydantic import BaseModel, Field
 
 from web.backend.config import FRONTEND_DIST_DIR, LEVEL_LABELS, MAX_FILE_SIZE_BYTES
 from web.backend.db import dumps_json, get_conn, init_db, loads_json, now_iso
-from web.backend.extractor_service import extract_entities, split_sections
+from web.backend.extractor_service import extract_entities, report_api_status, split_sections
 from web.backend.parser import FileTooLargeError, UnsupportedFormatError, extract_masked_contact, parse_uploaded_file
 from web.backend.scoring_service import ScoringEngine
 
@@ -42,6 +42,7 @@ async def lifespan(app: FastAPI):
     global _ENGINE
     init_db()
     _ENGINE = ScoringEngine()
+    report_api_status()
     yield
 
 

@@ -20,4 +20,4 @@ EXPOSE 8000
 HEALTHCHECK --interval=15s --timeout=5s --start-period=180s --retries=5 \
   CMD python -c "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/api/health')"
 # Báo lỗi tiếng Việt dễ hiểu nếu quên chép thư mục artifacts
-CMD ["sh", "-c", "if [ ! -f artifacts/results/jd/seed4/e5.json ] || [ ! -f artifacts/models/e5_finetuned/jd/seed4/model.safetensors ]; then echo '>>> LOI: Chua co thu muc artifacts dung cho. Xem muc 2 trong HUONG_DAN_CHAY.md'; sleep 30; exit 1; fi; exec uvicorn web.backend.main:app --host 0.0.0.0 --port 8000"]
+CMD ["sh", "-c", "if [ ! -f artifacts/results/jd/seed4/e5.json ] || [ ! -f artifacts/models/e5_finetuned/jd/seed4/model.safetensors ]; then echo '>>> LOI: Chua co thu muc artifacts dung cho. Xem Buoc 1d trong README.md'; sleep 30; exit 1; fi; exec uvicorn web.backend.main:app --host 0.0.0.0 --port 8000"]
