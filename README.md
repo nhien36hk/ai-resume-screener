@@ -1,5 +1,7 @@
 # Hướng dẫn chạy hệ thống Web (Chương 5)
 
+> **Chạy nhanh bằng Docker (Windows/Mac, không cần cài Python/Node):** xem [HUONG_DAN_CHAY.md](HUONG_DAN_CHAY.md).
+
 ## 1. Kích hoạt môi trường và cài thư viện (chỉ làm 1 lần)
 
 Đứng tại thư mục gốc `ai-resume-screener`:

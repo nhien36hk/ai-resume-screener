@@ -1,0 +1,9 @@
+# Chỉ cho phép đúng phần code web vào image (không lọt .env, data, artifacts, docx)
+*
+!requirements-web.txt
+!src/
+!web/
+web/frontend/node_modules/
+web/frontend/dist/
+web/data/
+**/__pycache__/
