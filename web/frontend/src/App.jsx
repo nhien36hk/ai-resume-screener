@@ -629,7 +629,7 @@ export default function App() {
                                 {item.must_have_failed.length === 0 ? (
                                   <span className="status-ok">Đủ</span>
                                 ) : (
-                                  <span className="pen">Thiếu {item.must_have_failed.join(", ")}</span>
+                                  <span className="pen">Thiếu {reasonsText(item.must_have_failed)}</span>
                                 )}
                               </td>
                               <td className="row-actions">
@@ -681,6 +681,18 @@ const TYPE_LABELS = {
   education: "học vấn",
   cert: "chứng chỉ",
 };
+
+// Mã lý do từ src/scoring.apply_must_have_penalty -> câu tiếng Việt
+function reasonsText(reasons) {
+  return reasons
+    .map((r) => {
+      const m = /^missing_(\d+)_must_skills$/.exec(r);
+      if (m) return `${m[1]} kỹ năng bắt buộc`;
+      if (r === "exp_below_half") return "kinh nghiệm dưới một nửa yêu cầu";
+      return r;
+    })
+    .join(", ");
+}
 
 function fmtShort(val) {
   if (val === null || val === undefined) return "–";
@@ -781,7 +793,7 @@ function Detail({ detail, onBack }) {
           </div>
           {capped && (
             <p className="pen pen-note">
-              Thiếu {detail.must_have_failed.join(", ")}, nên điểm bị hạ từ {fmtScore(detail.raw_score)} xuống dưới ngưỡng Phù hợp ({t2}).
+              Thiếu {reasonsText(detail.must_have_failed)}, nên điểm bị hạ từ {fmtScore(detail.raw_score)} xuống dưới ngưỡng Phù hợp ({t2}).
             </p>
           )}
           <div className="mini-ruler" aria-hidden="true">

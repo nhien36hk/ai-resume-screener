@@ -19,7 +19,8 @@ if WEB_MODEL_MODE == "m4":
     MODEL_CONFIG_PATH = RESULTS_DIR / "jd" / "seed0" / "e4.json"
     MODEL_VERSION = "M4-MiniLM-L12-v2-seed0"
 else:
-    MODEL_SOURCE = str(ARTIFACTS_DIR / "models" / "e5_finetuned" / "jd" / "seed4")
+    # WEB_MODEL_SOURCE: bản sao cùng trọng số, dùng khi sentence-transformers cục bộ cũ hơn bản trên server
+    MODEL_SOURCE = os.environ.get("WEB_MODEL_SOURCE", str(ARTIFACTS_DIR / "models" / "e5_finetuned" / "jd" / "seed4"))
     MODEL_CONFIG_PATH = RESULTS_DIR / "jd" / "seed4" / "e5.json"
     MODEL_VERSION = "M5-MiniLM-L12-v2-seed4"
 

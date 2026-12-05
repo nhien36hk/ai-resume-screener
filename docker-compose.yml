@@ -1,0 +1,18 @@
+services:
+  web:
+    build: .
+    image: ai-resume-screener:demo
+    container_name: ai-resume-screener
+    ports:
+      - "8000:8000"
+    volumes:
+      - ./artifacts:/app/artifacts:ro
+      - ./data:/app/data:ro
+      - db:/app/web/data
+    env_file:
+      - path: .env
+        required: false
+    restart: unless-stopped
+
+volumes:
+  db:
