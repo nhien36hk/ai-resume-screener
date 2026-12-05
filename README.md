@@ -12,7 +12,8 @@ Làm lần lượt từ Bước 1 đến Bước 4. Windows và Mac gõ **cùng 
 
 Mở **Docker Desktop** → Accept → Skip (không cần đăng nhập) → chờ góc dưới hiện **Engine running** màu xanh.
 
-> ⚠️ Mỗi lần chạy hệ thống đều phải **mở Docker Desktop trước**.
+**Cho Docker tự bật cùng máy** (đỡ phải mở mỗi lần): Docker Desktop → biểu tượng bánh răng **Settings** → **General** → tick **Start Docker Desktop when you sign in to your computer** → **Apply**.
+Sau khi đã chạy xong Bước 3 một lần, những lần mở máy sau **web tự chạy lại**, chờ khoảng 1–2 phút rồi vào thẳng http://localhost:8000, không cần gõ lệnh.
 
 **c) Tải code:** vào https://github.com/nhien36hk/ai-resume-screener → nút xanh **Code** → **Download ZIP** → giải nén (ví dụ ra Desktop).
 
